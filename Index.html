@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Gas</title>
+<style>
+  :root {
+    --bg-primary: #0b1220;
+    --bg-card: #111827;
+    --bg-input: #020617;
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --text: #e5e7eb;
+    --text-muted: #9ca3af;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --border: #1f2937;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text);
+    margin: 0;
+    padding: 20px;
+    line-height: 1.5;
+  }
+
+  .container {
+    max-width: 1300px;
+    margin: auto;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+  }
+
+  h1, h2, h3 { margin: 0; color: #fff; }
+  h1 { font-size: 24px; display: flex; align-items: center; gap: 10px; }
+  h1 span { font-size: 12px; background: var(--accent); padding: 3px 8px; border-radius: 12px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  @media(min-width: 900px) {
+    .grid { grid-template-columns: 350px 1fr; }
+  }
+
+  .box {
+    background: var(--bg-card);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+  }
+
+  .box h3 {
+    font-size: 16px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    color: var(--accent);
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 10px;
+    background: var(--bg-input);
+    color: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 14px;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 15px;
+  }
+
+  button {
+    width: 100%;
+    padding: 11px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.2s;
+  }
+
+  button:hover { background: var(--accent-hover); }
+  button.secondary { background: #374151; }
+  button.secondary:hover { background: #4b5563; }
+  button.danger { background: var(--danger); }
+  button.danger:hover { background: #dc2626; }
+
+  .table-container {
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: left;
+  }
+
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 10px;
+  }
+
+  th {
+    background: rgba(255,255,255,0.02);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  tr:hover {
+    background: rgba(255,255,255,0.01);
+  }
+
+  .badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+  }
+  .badge-success { background: rgba(16,185,129,0.2); color: #34d399; }
+  .badge-danger { background: rgba(239,68,68,0.2); color: #f87171; }
+  .badge-warn { background: rgba(245,158,11,0.2); color: #fbbf24; }
+
+  .error {
+    color: var(--danger);
+    font-size: 12px;
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
+  /* REPORT AREA */
+  #reportHeader {
+    display: none;
+    border-bottom: 3px double #000;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+  }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    .no-print, button, .box:not(.printable) { display: none !important; }
+    .grid { grid-template-columns: 1fr; }
+    .box { border: none; padding: 0; background: transparent; }
+    #reportHeader { display: block; }
+    table { font-size: 11px; }
+    th, td { border-bottom: 1px solid #ddd; color: #000; padding: 6px; }
+    th { background: #f0f0f0; }
+    .badge { border: 1px solid #000; background: none !important; color: #000 !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>Calculadora de Gas</h1>
+    <button class="secondary no-print" onclick="UI.exportPDF()" style="width: auto;">Generar Reporte Tecnico</button>
+  </header>
+
+  <div id="reportHeader">
+    <table style="width:100%; border:none;">
+      <tr style="background:none;"><td style="border:none; width:70%;">
+        <h2 style="color:#000; margin:0;">MEMORIA DE CÁLCULO DE GAS</h2>
+        <p style="margin:5px 0; font-size:12px; color:#555;">Diseno de Red de Distribucion Interna de Gas</p>
+      </td>
+      <td style="border:none; text-align:right; font-size:12px; color:#555;">
+        <strong>Fecha:</strong> <span id="reportDate">--/--/----</span><br>
+        <strong>Normativa de Aplicacion:</strong> NAG-200 (ENARGAS)
+      </td></tr>
+    </table>
+  </div>
+
+  <div class="grid">
+    <div class="no-print" style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <div class="box">
+        <h3>Parametros de Red</h3>
+        <div class="form-group">
+          <label>Regimen de Presion</label>
+          <select id="regimen" onchange="UI.cambiarRegimen()">
+            <option value="BP">Baja Presion (20 mbar)</option>
+            <option value="MP">Media Presion (0.5 a 2 bar)</option>
+          </select>
+        </div>
+        <div class="form-group" id="group-pmax">
+          <label>Presion de Entrada (mbar)</label>
+          <input id="pmax" type="number" value="20" step="0.1" oninput="UI.render()">
+        </div>
+        <div class="form-group">
+          <label>Material de Caneria</label>
+          <select id="material" onchange="UI.render()">
+            <option value="acero">Acero Epoxi (NAG-250)</option>
+            <option value="sigas">Polietileno Fusion (NAG-210)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Poder Calorifico (kcal/h)</label>
+          <input id="pc" type="number" value="9300" oninput="UI.render()">
+        </div>
+        <div class="form-group">
+          <label>Densidad Relativa del Gas (S)</label>
+          <input id="densidad" type="number" value="0.65" step="0.01" oninput="UI.render()">
+        </div>
+        <div class="form-group">
+          <label>Factor de Simultaneidad (%)</label>
+          <input id="sim" type="number" value="100" min="1" max="100" oninput="UI.render()">
+        </div>
+      </div>
+
+      <div class="box">
+        <h3 id="form-titulo">Agregar Tramo</h3>
+        <input type="hidden" id="edit-index" value="-1">
+        
+        <div class="form-group">
+          <label>ID del Tramo (ej. A-B)</label>
+          <input id="id" placeholder="Ej: A-B" style="text-transform: uppercase;">
+        </div>
+        <div class="form-group">
+          <label>Nodo Padre (Usa 'INICIO' para el primer nodo)</label>
+          <input id="padre" placeholder="INICIO" style="text-transform: uppercase;">
+        </div>
+        <div class="form-group">
+          <label>Longitud Equivalente (m)</label>
+          <input id="l" type="number" step="0.01" placeholder="Longitud fisica + accesorios">
+        </div>
+        <div class="form-group">
+          <label>Consumo Local del Tramo (kcal/h)</label>
+          <input id="kcal" type="number" step="100" placeholder="0 si es tramo de distribucion">
+        </div>
+        
+        <div id="error" class="error"></div>
+        
+        <div class="btn-group">
+          <button id="btn-submit" onclick="UI.addTramo()">Agregar</button>
+          <button class="secondary" id="btn-cancel" onclick="UI.cancelarEdicion()" style="display:none;">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="box printable">
+      <h3>Planilla de Calculo Hidraulico Oficial</h3>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Tramo</th>
+              <th>Padre</th>
+              <th>Consumo Local<br>(kcal/h)</th>
+              <th>Caudal Acum.<br>(m3/h)</th>
+              <th>Long. (m)</th>
+              <th>Diam. Nom. (")</th>
+              <th>Diam. Real (mm)</th>
+              <th>Velocidad<br>(m/s)</th>
+              <th>Presion Disp.<br>(mbar)</th>
+              <th>dP Tramo<br>(mbar)</th>
+              <th>Estado</th>
+              <th class="no-print">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== BASES DE DATOS OFICIALES (NAG) =====================
+const TABLAS_DIAMETROS = {
+  acero: [
+    { nominal: '3/8"', real_int: 12.5, rugosidad: 0.015 },
+    { nominal: '1/2"', real_int: 15.8, rugosidad: 0.015 },
+    { nominal: '3/4"', real_int: 21.0, rugosidad: 0.015 },
+    { nominal: '1"', real_int: 26.6, rugosidad: 0.015 },
+    { nominal: '1 1/4"', real_int: 35.1, rugosidad: 0.015 },
+    { nominal: '1 1/2"', real_int: 40.9, rugosidad: 0.015 },
+    { nominal: '2"', real_int: 52.5, rugosidad: 0.015 },
+    { nominal: '2 1/2"', real_int: 62.7, rugosidad: 0.015 },
+    { nominal: '3"', real_int: 77.9, rugosidad: 0.015 },
+    { nominal: '4"', real_int: 102.3, rugosidad: 0.015 }
+  ],
+  sigas: [
+    { nominal: '20mm', real_int: 14.0, rugosidad: 0.007 },
+    { nominal: '25mm', real_int: 18.0, rugosidad: 0.007 },
+    { nominal: '32mm', real_int: 24.0, rugosidad: 0.007 },
+    { nominal: '40mm', real_int: 30.0, rugosidad: 0.007 },
+    { nominal: '50mm', real_int: 38.0, rugosidad: 0.007 },
+    { nominal: '63mm', real_int: 48.0, rugosidad: 0.007 },
+    { nominal: '75mm', real_int: 57.0, rugosidad: 0.007 },
+    { nominal: '90mm', real_int: 68.6, rugosidad: 0.007 },
+    { nominal: '110mm', real_int: 83.8, rugosidad: 0.007 }
+  ]
+};
+
+// ===================== STORAGE LOCAL =====================
+const Storage = {
+  save: (data) => localStorage.setItem('redGas_v2', JSON.stringify(data)),
+  load: () => JSON.parse(localStorage.getItem('redGas_v2') || "[]")
+};
+
+// ===================== CAPTURA PREVIA DE ELEMENTOS EN EL DOM =====================
+const idEl = document.getElementById('id');
+const padreEl = document.getElementById('padre');
+const lEl = document.getElementById('l');
+const kcalEl = document.getElementById('kcal');
+const pcEl = document.getElementById('pc');
+const densidadEl = document.getElementById('densidad');
+const simEl = document.getElementById('sim');
+const tabla = document.getElementById('tabla');
+const editIdxEl = document.getElementById('edit-index');
+
+// ===================== MOTOR HIDRAULICO =====================
+const Calc = {
+  getCaudal(nodo, red, pc) {
+    let total = nodo.kcal;
+    red.filter(x => x.padre === nodo.id).forEach(h => {
+      total += this.getCaudal(h, red, pc);
+    });
+    return total;
+  },
+
+  velocidad(Q, d_int) {
+    const area = Math.PI * Math.pow(d_int / 1000, 2) / 4;
+    return Q / (area * 3600);
+  },
+
+  perdidaBP(Q, L, d_int, S) {
+    return 20200 * S * L * (Math.pow(Q, 1.82) / Math.pow(d_int, 4.82));
+  },
+
+  perdidaMP(Q, L, d_int, S, P_inicial_mbar) {
+    const P1_abs = (P_inicial_mbar + 1013.25) / 1000;
+    const C = 0.003125;
+    const d_cm = d_int / 10;
+    const factor = C * S * L * (Math.pow(Q, 1.82) / Math.pow(d_cm, 4.82));
+    const P2_abs_sq = Math.pow(P1_abs, 2) - factor;
+    
+    if (P2_abs_sq <= 0) return 0;
+    const P2_abs = Math.sqrt(P2_abs_sq);
+    const P2_mbar = (P2_abs * 1000) - 1013.25;
+    return Math.max(0, P2_mbar);
+  },
+
+  dimensionarTramo(Q, L, S, regimen, P_inicial, matSelected) {
+    const diametros = TABLAS_DIAMETROS[matSelected];
+    const vMax = regimen === 'BP' ? 6.0 : 20.0;
+    const dpMaxPermitido = regimen === 'BP' ? 1.0 : (P_inicial * 0.10);
+
+    for (let opt of diametros) {
+      const v = this.velocidad(Q, opt.real_int);
+      let dp = 0;
+      let p_final = P_inicial;
+
+      if (regimen === 'BP') {
+        dp = this.perdidaBP(Q, L, opt.real_int, S);
+      } else {
+        p_final = this.perdidaMP(Q, L, opt.real_int, S, P_inicial);
+        dp = P_inicial - p_final;
+      }
+
+      if (v <= vMax && dp <= dpMaxPermitido && Q > 0) {
+        return { diametro: opt, vel: v, dp: dp, pf: p_final };
+      }
+    }
+    
+    const maxD = diametros[diametros.length - 1];
+    const v = this.velocidad(Q, maxD.real_int);
+    const dp = regimen === 'BP' ? this.perdidaBP(Q, L, maxD.real_int, S) : P_inicial - this.perdidaMP(Q, L, maxD.real_int, S, P_inicial);
+    return { 
+      diametro: maxD, 
+      vel: v, 
+      dp: dp, 
+      pf: regimen === 'BP' ? P_inicial - dp : this.perdidaMP(Q, L, maxD.real_int, S, P_inicial) 
+    };
+  }
+};
+
+// ===================== GESTION DE LA INTERFAZ (UI) =====================
+const UI = {
+  red: Storage.load(),
+
+  error(msg) {
+    document.getElementById('error').innerText = msg;
+  },
+
+  cambiarRegimen() {
+    const reg = document.getElementById('regimen').value;
+    const pmaxEl = document.getElementById('pmax');
+    if (reg === 'BP') {
+      pmaxEl.value = 20;
+    } else {
+      pmaxEl.value = 1000;
+    }
+    this.render();
+  },
+
+  addTramo() {
+    try {
+      const id = idEl.value.trim().toUpperCase();
+      const padre = padreEl.value.trim().toUpperCase() || 'INICIO';
+      const l = parseFloat(lEl.value);
+      const kcal = parseFloat(kcalEl.value) || 0;
+      const editIdx = parseInt(editIdxEl.value);
+
+      if (!id) throw "Identificador (ID) del tramo es obligatorio.";
+      if (isNaN(l) || l <= 0) throw "La longitud equivalente debe ser mayor a 0.";
+      if (id === padre) throw "El tramo no puede ser padre de si mismo.";
+
+      if (padre !== 'INICIO' && !this.red.some(x => x.id === padre)) {
+        throw `El Nodo Padre "${padre}" no existe en la red actual. Crealo primero.`;
+      }
+
+      if (editIdx === -1 && this.red.some(x => x.id === id)) {
+        throw "El ID del tramo ya existe.";
+      }
+
+      const nuevoTramo = { id, padre, l, kcal };
+
+      if (editIdx > -1) {
+        this.red[editIdx] = nuevoTramo;
+      } else {
+        this.red.push(nuevoTramo);
+      }
+
+      Storage.save(this.red);
+      this.cancelarEdicion();
+      this.render();
+      this.error("");
+    } catch (e) {
+      this.error(e);
+    }
+  },
+
+  editar(index) {
+    const tramo = this.red[index];
+    idEl.value = tramo.id;
+    padreEl.value = tramo.padre;
+    lEl.value = tramo.l;
+    kcalEl.value = tramo.kcal;
+    editIdxEl.value = index;
+
+    document.getElementById('form-titulo').innerText = "Editar Tramo";
+    document.getElementById('btn-submit').innerText = "Guardar";
+    document.getElementById('btn-cancel').style.display = "block";
+  },
+
+  cancelarEdicion() {
+    idEl.value = "";
+    padreEl.value = "";
+    lEl.value = "";
+    kcalEl.value = "";
+    editIdxEl.value = "-1";
+
+    document.getElementById('form-titulo').innerText = "Agregar Tramo";
+    document.getElementById('btn-submit').innerText = "Agregar";
+    document.getElementById('btn-cancel').style.display = "none";
+  },
+
+  eliminar(id) {
+    this.red = this.red.filter(x => x.id !== id);
+    Storage.save(this.red);
+    this.render();
+  },
+
+  render() {
+    const pc = parseFloat(pcEl.value) || 9300;
+    const S = parseFloat(densidadEl.value) || 0.65;
+    const sim = (parseFloat(simEl.value) || 100) / 100;
+    const regimen = document.getElementById('regimen').value;
+    const pmax = parseFloat(document.getElementById('pmax').value) || 20;
+    const material = document.getElementById('material').value;
+
+    let html = "";
+    const presionesNodo = { 'INICIO': pmax };
+
+    this.red.forEach((n, index) => {
+      const kcalAcumulada = Calc.getCaudal(n, this.red, pc);
+      const Q = (kcalAcumulada / pc) * sim;
+      
+      const pEntrada = presionesNodo[n.padre] !== undefined ? presionesNodo[n.padre] : pmax;
+      const dimension = Calc.dimensionarTramo(Q, n.l, S, regimen, pEntrada, material);
+      
+      presionesNodo[n.id] = regimen === 'BP' ? (pEntrada - dimension.dp) : dimension.pf;
+
+      const pSalida = presionesNodo[n.id];
+      const dpTotalCalculada = dimension.dp;
+
+      let statusOk = true;
+      let statusMsg = "OK";
+      let statusClass = "badge-success";
+
+      if (regimen === 'BP') {
+        if (dimension.vel > 6.0) {
+          statusOk = false;
+          statusMsg = "Vel > 6m/s";
+          statusClass = "badge-danger";
+        } else if (dpTotalCalculada > 1.0) {
+          statusMsg = "dP > 1 mbar";
+          statusClass = "badge-warn";
+        }
+      } else {
+        if (dimension.vel > 20.0) {
+          statusOk = false;
+          statusMsg = "Vel > 20m/s";
+          statusClass = "badge-danger";
+        } else if (pSalida <= 0) {
+          statusOk = false;
+          statusMsg = "Presion Colapsada";
+          statusClass = "badge-danger";
+        }
+      }
+
+      html += `<tr>
+        <td><strong>${n.id}</strong></td>
+        <td>${n.padre}</td>
+        <td>${n.kcal.toLocaleString()}</td>
+        <td>${Q.toFixed(3)}</td>
+        <td>${n.l.toFixed(1)}</td>
+        <td>${dimension.diametro.nominal}</td>
+        <td>${dimension.diametro.real_int.toFixed(1)} mm</td>
+        <td style="color:${dimension.vel > (regimen==='BP'?6:20) ? '#ef4444' : '#34d399'}">${dimension.vel.toFixed(2)}</td>
+        <td>${pEntrada.toFixed(2)}</td>
+        <td>${dpTotalCalculada.toFixed(3)}</td>
+        <td><span class="badge ${statusClass}">${statusMsg}</span></td>
+        <td class="no-print">
+          <button class="secondary" onclick="UI.editar(${index})" style="padding:4px 8px; font-size:11px; margin-right:5px; width:auto;">Editar</button>
+          <button class="danger" onclick="UI.eliminar('${n.id}')" style="padding:4px 8px; font-size:11px; width:auto;">Borrar</button>
+        </td>
+      </tr>`;
+    });
+
+    tabla.innerHTML = html || '<tr><td colspan="12" style="text-align:center; color:var(--text-muted);">No hay tramos cargados en la red.</td></tr>';
+  },
+
+  exportPDF() {
+    document.getElementById('reportDate').innerText = new Date().toLocaleDateString();
+    window.print();
+  }
+};
+
+// Arrancar calculo inicial despues de cargar la UI
+UI.cambiarRegimen();
+</script>
+</body>
+</html>
